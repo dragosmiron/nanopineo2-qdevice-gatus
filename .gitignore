@@ -1,0 +1,5 @@
+.env
+configs/gatus.yaml
+*.bak
+bin/
+.DS_Store

@@ -1,0 +1,9 @@
+[Unit]
+Description=Publish NanoPi NEO2 QDevice metrics to Home Assistant via MQTT
+After=network-online.target corosync-qnetd.service
+Wants=network-online.target
+
+[Service]
+LogLevelMax=warning
+Type=oneshot
+ExecStart=/usr/local/bin/qdevice-mqtt-push.sh

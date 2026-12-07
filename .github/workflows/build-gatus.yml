@@ -1,0 +1,64 @@
+name: Build Gatus (multi-arch)
+
+on:
+  workflow_dispatch:
+    inputs:
+      gatus_version:
+        description: "Gatus tag to build (e.g. v5.38.0)"
+        required: true
+        default: "v5.38.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - name: amd64
+            goarch: amd64
+            goarm: ""
+          - name: arm64
+            goarch: arm64
+            goarm: ""
+          - name: armv7
+            goarch: arm
+            goarm: "7"
+    steps:
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - name: Cross-compile Gatus (${{ matrix.name }})
+        run: |
+          mkdir -p out
+          CGO_ENABLED=0 GOOS=linux GOARCH="${{ matrix.goarch }}" GOARM="${{ matrix.goarm }}" GOPATH=/tmp/gopath \
+            go install "github.com/TwiN/gatus/v5@${{ inputs.gatus_version }}"
+          find /tmp/gopath/bin -type f -exec cp {} "out/gatus-linux-${{ matrix.name }}" \;
+          chmod +x "out/gatus-linux-${{ matrix.name }}"
+
+      - name: Upload binary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: "gatus-linux-${{ matrix.name }}"
+          path: "out/gatus-linux-${{ matrix.name }}"
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download built binaries
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: "gatus-${{ inputs.gatus_version }}"
+          name: "Gatus ${{ inputs.gatus_version }} (amd64/arm64/armv7)"
+          files: dist/gatus-linux-*

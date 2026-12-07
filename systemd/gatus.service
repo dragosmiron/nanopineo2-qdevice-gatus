@@ -1,0 +1,15 @@
+[Unit]
+Description=Gatus Health Dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/gatus/gatus.env
+Environment=GATUS_CONFIG_PATH=/etc/gatus/config.yaml
+ExecStart=/opt/gatus/gatus
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
